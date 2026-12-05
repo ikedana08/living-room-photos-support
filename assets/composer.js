@@ -40,7 +40,9 @@
     input.setAttribute('aria-label', '写真・動画のフォルダの場所');
     const remove = document.createElement('button');
     remove.type = 'button';
+    remove.className = 'chip-btn';
     remove.textContent = '削除';
+    remove.setAttribute('aria-label', 'このフォルダを削除');
     remove.addEventListener('click', () => {
       row.remove();
       if (!folderList.children.length) addFolder('');
