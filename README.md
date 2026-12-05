@@ -7,7 +7,6 @@ NAS にためた写真や動画を、Apple TV でリビングの大画面に映�
 
 - [必要なもの](#必要なもの)
 - [サーバーを入れる](#サーバーを入れる)
-  - [写真と動画のフォルダが分かれているとき](#写真と動画のフォルダが分かれているとき)
   - [UGREEN](#ugreenugos-pro) ／ [Synology](#synologydsm) ／ [QNAP](#qnapqts--quts-hero) ／ [そのほか（SSH）](#そのほかの-nasssh-で入れる)
 - [Apple TV でつなぐ](#apple-tv-でつなぐ)
 - [うまくいかないとき](#うまくいかないとき)
@@ -29,47 +28,65 @@ NAS にためた写真や動画を、Apple TV でリビングの大画面に映�
 
 どの NAS でも、やることは同じです。
 
-1. NAS の Docker アプリで「プロジェクト」（Compose）を新しく作る
-2. 下の設定を貼り付ける
-3. **写真フォルダの場所を 1 か所だけ**書き換えて、起動する
+1. 下の欄に、写真・動画が入っている **NAS のフォルダの場所** を入れる（設定が自動でできあがります）
+2. NAS の Docker アプリで「プロジェクト」（Compose）を新しく作る
+3. できあがった設定を貼り付けて、起動する
 
-```yaml
-services:
-  living-room-photos:
-    image: ghcr.io/ikedana08/living-room-photos-server:latest
-    restart: unless-stopped
-    network_mode: host
-    environment:
-      TZ: Asia/Tokyo
-      # Apple TV に表示される名前。書かなければ NAS の名前になる。
-      # SERVER_NAME: わが家の NAS
-    volumes:
-      # ↓ 左側を、写真・動画が入っている NAS のフォルダに書き換える
-      - /volume1/Photos:/media/photos:ro
-      # 写真と動画が別のフォルダにあるときなどは、同じ形の行を足す。
-      # すべてのフォルダの中身が、撮影日順の 1 つの一覧にまとまる(右側の名前は重ならなければ何でもよい)
-      # - /volume1/Videos:/media/videos:ro
-      - living-room-photos-data:/data
-volumes:
-  living-room-photos-data:
-```
+<style>
+#lrp-form { border: 1px solid #d0d7de; border-radius: 8px; padding: 16px 20px; margin: 16px 0 24px; }
+#lrp-form fieldset { border: 0; padding: 0; margin: 0 0 16px; }
+#lrp-form legend, #lrp-form .lrp-label { font-weight: 600; margin-bottom: 6px; display: block; }
+#lrp-form label.lrp-choice { margin-right: 16px; white-space: nowrap; font-weight: normal; }
+#lrp-form input[type=text] { font: inherit; padding: 6px 8px; border: 1px solid #8c959f; border-radius: 6px; width: 100%; max-width: 420px; box-sizing: border-box; }
+#lrp-form input.lrp-folder { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+#lrp-form input.lrp-bad { border-color: #cf222e; background: #fff5f5; }
+#lrp-form .lrp-row { display: flex; gap: 8px; margin-bottom: 6px; align-items: center; }
+#lrp-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+#lrp-form button { white-space: nowrap; flex-shrink: 0; font: inherit; padding: 5px 12px; border: 1px solid #8c959f; border-radius: 6px; background: #f6f8fa; cursor: pointer; }
+#lrp-form .lrp-hint { color: #57606a; font-size: 0.9em; margin: 4px 0 0; }
+#lrp-form .lrp-buttons { display: flex; gap: 8px; margin: 8px 0 0; }
+#lrp-form pre { margin: 8px 0 0; white-space: pre-wrap; word-break: break-all; }
+#lrp-problems { color: #cf222e; white-space: pre-line; margin: 8px 0 0; }
+</style>
+<form id="lrp-form" hidden>
+<fieldset>
+<legend>NAS の種類</legend>
+<label class="lrp-choice"><input type="radio" name="lrp-nas" value="ugreen" checked> UGREEN</label>
+<label class="lrp-choice"><input type="radio" name="lrp-nas" value="synology"> Synology</label>
+<label class="lrp-choice"><input type="radio" name="lrp-nas" value="qnap"> QNAP</label>
+<label class="lrp-choice"><input type="radio" name="lrp-nas" value="other"> そのほか</label>
+</fieldset>
+<fieldset>
+<legend>写真・動画のフォルダの場所</legend>
+<div id="lrp-folders"></div>
+<button type="button" id="lrp-add">＋ フォルダを追加</button>
+<p class="lrp-hint lrp-nas-only" data-nas="ugreen">ファイルマネージャーでフォルダを右クリック →「プロパティ」で、<code>/volume1/…</code> の形の場所がわかります。</p>
+<p class="lrp-hint lrp-nas-only" data-nas="synology" hidden>File Station でフォルダを右クリック →「プロパティ」の「場所」に、<code>/volume1/…</code> の形で表示されます。</p>
+<p class="lrp-hint lrp-nas-only" data-nas="qnap" hidden>QNAP の共有フォルダは <code>/share/フォルダ名</code> です（例：<code>/share/Multimedia</code>）。</p>
+<p class="lrp-hint lrp-nas-only" data-nas="other" hidden>NAS の中での、フォルダの場所（<code>/</code> から始まるパス）を入れます。</p>
+<p class="lrp-hint">写真と動画が別のフォルダにあるときは「フォルダを追加」で両方入れます。いくつ入れても、テレビでは撮影日順の 1 つの一覧にまとまります。中のフォルダもすべて読み込みます。</p>
+<p id="lrp-problems" hidden></p>
+</fieldset>
+<fieldset>
+<label class="lrp-label" for="lrp-name">Apple TV に表示する名前（空欄なら NAS の名前）</label>
+<input type="text" id="lrp-name" placeholder="例：わが家の NAS">
+</fieldset>
+<fieldset>
+<label class="lrp-label" for="lrp-tz">タイムゾーン（このブラウザの設定を入れてあります）</label>
+<input type="text" id="lrp-tz" spellcheck="false">
+</fieldset>
+<span class="lrp-label">できあがった設定（docker-compose.yml）</span>
+<pre><code id="lrp-compose"></code></pre>
+<div class="lrp-buttons"><button type="button" id="lrp-copy-compose">コピー</button><button type="button" id="lrp-download">ファイルでダウンロード</button></div>
+<p class="lrp-hint">SSH で入れる場合は、代わりにこのコマンドを使えます。</p>
+<pre><code id="lrp-run"></code></pre>
+<div class="lrp-buttons"><button type="button" id="lrp-copy-run">コピー</button></div>
+</form>
+<script src="assets/composer.js"></script>
 
-この設定は [docker-compose.yml](docker-compose.yml) としてもダウンロードできます。
+入力欄が表示されないときは、[docker-compose.yml](docker-compose.yml) をダウンロードし、`/volume1/Photos` の部分を自分のフォルダの場所に書き換えて使ってください。
 
-### 写真と動画のフォルダが分かれているとき
-
-`volumes` に行を足します。フォルダがいくつあっても、中身は撮影日順の 1 つの一覧にまとまります。フォルダの中のフォルダも全部読み込みます。
-
-```yaml
-    volumes:
-      - /volume1/Photos:/media/photos:ro
-      - /volume1/Videos:/media/videos:ro
-      - living-room-photos-data:/data
-```
-
-右側（`/media/…`）の名前は、ほかの行と重ならなければ何でもかまいません。
-
-- `:ro` は「読み取り専用」の意味です。元の写真を守るために、消さないでください。
+- フォルダは**読むだけ**の設定（`:ro`）になっています。元の写真が書き換えられることはありません。
 - `network_mode: host` は、Apple TV が NAS を自動で見つけるために必要です。
 
 起動したら、パソコンのブラウザで `http://NASのIPアドレス:8760/api/v1/info` を開きます。
@@ -80,27 +97,27 @@ volumes:
 
 1. **写真フォルダの場所を調べる**
    ファイルマネージャーで写真が入っている共有フォルダを右クリック →「プロパティ」。
-   場所が `/volume1/…` の形で表示されるので、控えておきます。
+   場所が `/volume1/…` の形で表示されるので、[上の欄](#サーバーを入れる)に入れます。
 2. **Docker アプリを入れる**
    入っていなければ「App Center」から「Docker」を入れます。
 3. **プロジェクトを作る**
    Docker →「プロジェクト」→「作成」。
    - プロジェクト名：`living-room-photos`
    - 保存先：どこでもかまいません（例：`/volume1/docker/living-room-photos`）
-   - 「Compose 設定」に上の設定を貼り付け、`/volume1/Photos` を手順 1 で控えた場所に書き換えます。
+   - 「Compose 設定」に、上でできあがった設定を貼り付けます。
 4. 「今すぐデプロイ」（または「作成」→「起動」）を押します。
 
 ### Synology（DSM）
 
 1. **写真フォルダの場所を調べる**
-   File Station で写真の共有フォルダを右クリック →「プロパティ」。「場所」に `/volume1/…` と表示されます。
+   File Station で写真の共有フォルダを右クリック →「プロパティ」。「場所」に `/volume1/…` と表示されるので、[上の欄](#サーバーを入れる)に入れます。
 2. **Container Manager を入れる**
    入っていなければ「パッケージセンター」から入れます。
 3. **プロジェクトを作る**
    Container Manager →「プロジェクト」→「作成」。
    - プロジェクト名：`living-room-photos`
    - パス：プロジェクト用のフォルダを選びます（例：`/docker/living-room-photos`。なければ File Station で作っておきます）
-   - ソース：「docker-compose.yml を作成」を選び、上の設定を貼り付けます。`/volume1/Photos` を手順 1 の場所に書き換えます。
+   - ソース：「docker-compose.yml を作成」を選び、上でできあがった設定を貼り付けます。（「docker-compose.yml をアップロード」を選んで、ダウンロードしたファイルを使ってもかまいません）
 4. 「次へ」を進めて「完了」。Web ポータルの設定は不要です。
 
 Synology のサムネイル用フォルダ（`@eaDir`）やごみ箱（`#recycle`）は自動で読み飛ばします。
@@ -108,22 +125,18 @@ Synology のサムネイル用フォルダ（`@eaDir`）やごみ箱（`#recycle
 ### QNAP（QTS / QuTS hero）
 
 1. **写真フォルダの場所を調べる**
-   QNAP では共有フォルダは `/share/フォルダ名` です（例：`/share/Multimedia`、`/share/Photos`）。
+   QNAP では共有フォルダは `/share/フォルダ名` です（例：`/share/Multimedia`、`/share/Photos`）。[上の欄](#サーバーを入れる)に入れます。
 2. **Container Station を入れる**
    入っていなければ「App Center」から入れます。
 3. **アプリケーションを作る**
    Container Station →「アプリケーション」→「作成」。
    - アプリケーション名：`living-room-photos`
-   - 上の設定を貼り付け、`/volume1/Photos` を `/share/…` の場所に書き換えます。
+   - 上でできあがった設定を貼り付けます。
 4. 「作成」を押します。
 
 ### そのほかの NAS（SSH で入れる）
 
-SSH で NAS に入れる場合は、次の 1 行でも動かせます。`/volume1/Photos` を写真フォルダの場所に書き換えてください。
-
-```bash
-sudo docker run -d --name living-room-photos --restart unless-stopped --network host -e TZ=Asia/Tokyo -v /volume1/Photos:/media/photos:ro -v living-room-photos-data:/data ghcr.io/ikedana08/living-room-photos-server:latest
-```
+SSH で NAS に入れる場合は、[上の欄](#サーバーを入れる)の下に出る `docker run` のコマンドを、NAS で実行するだけでも動かせます。
 
 ### サーバーを新しくするには
 
