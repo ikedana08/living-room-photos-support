@@ -1,0 +1,20 @@
+# Living Room Photos サーバーの設定。書き換えるのは「写真のフォルダ」の 1 か所だけです。
+# 手順: https://ikedana08.github.io/living-room-photos-support/
+services:
+  living-room-photos:
+    image: ghcr.io/ikedana08/living-room-photos-server:latest
+    restart: unless-stopped
+    # Apple TV から自動で見つけてもらう(Bonjour)ために、ホストのネットワークを使う。
+    network_mode: host
+    environment:
+      TZ: Asia/Tokyo
+      # Apple TV に表示される名前。書かなければ NAS の名前になる。
+      # SERVER_NAME: わが家の NAS
+    volumes:
+      # ↓ 左側を、写真・動画が入っている NAS のフォルダに書き換える(読むだけで、書き換えない)
+      - /volume1/Photos:/media/photos:ro
+      # フォルダを増やすときは、同じ形の行を足す(右側の名前は何でもよい)
+      # - /volume1/iPhone:/media/iphone:ro
+      - living-room-photos-data:/data
+volumes:
+  living-room-photos-data:
