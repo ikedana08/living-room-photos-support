@@ -7,6 +7,7 @@ NAS にためた写真や動画を、Apple TV でリビングの大画面に映�
 
 - [必要なもの](#必要なもの)
 - [サーバーを入れる](#サーバーを入れる)
+  - [写真と動画のフォルダが分かれているとき](#写真と動画のフォルダが分かれているとき)
   - [UGREEN](#ugreenugos-pro) ／ [Synology](#synologydsm) ／ [QNAP](#qnapqts--quts-hero) ／ [そのほか（SSH）](#そのほかの-nasssh-で入れる)
 - [Apple TV でつなぐ](#apple-tv-でつなぐ)
 - [うまくいかないとき](#うまくいかないとき)
@@ -45,14 +46,28 @@ services:
     volumes:
       # ↓ 左側を、写真・動画が入っている NAS のフォルダに書き換える
       - /volume1/Photos:/media/photos:ro
-      # フォルダを増やすときは、同じ形の行を足す(右側の名前は何でもよい)
-      # - /volume1/iPhone:/media/iphone:ro
+      # 写真と動画が別のフォルダにあるときなどは、同じ形の行を足す。
+      # すべてのフォルダの中身が、撮影日順の 1 つの一覧にまとまる(右側の名前は重ならなければ何でもよい)
+      # - /volume1/Videos:/media/videos:ro
       - living-room-photos-data:/data
 volumes:
   living-room-photos-data:
 ```
 
 この設定は [docker-compose.yml](docker-compose.yml) としてもダウンロードできます。
+
+### 写真と動画のフォルダが分かれているとき
+
+`volumes` に行を足します。フォルダがいくつあっても、中身は撮影日順の 1 つの一覧にまとまります。フォルダの中のフォルダも全部読み込みます。
+
+```yaml
+    volumes:
+      - /volume1/Photos:/media/photos:ro
+      - /volume1/Videos:/media/videos:ro
+      - living-room-photos-data:/data
+```
+
+右側（`/media/…`）の名前は、ほかの行と重ならなければ何でもかまいません。
 
 - `:ro` は「読み取り専用」の意味です。元の写真を守るために、消さないでください。
 - `network_mode: host` は、Apple TV が NAS を自動で見つけるために必要です。

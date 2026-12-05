@@ -13,8 +13,9 @@ services:
     volumes:
       # ↓ 左側を、写真・動画が入っている NAS のフォルダに書き換える(読むだけで、書き換えない)
       - /volume1/Photos:/media/photos:ro
-      # フォルダを増やすときは、同じ形の行を足す(右側の名前は何でもよい)
-      # - /volume1/iPhone:/media/iphone:ro
+      # 写真と動画が別のフォルダにあるときなどは、同じ形の行を足す。
+      # すべてのフォルダの中身が、撮影日順の 1 つの一覧にまとまる(右側の名前は重ならなければ何でもよい)
+      # - /volume1/Videos:/media/videos:ro
       - living-room-photos-data:/data
 volumes:
   living-room-photos-data:
